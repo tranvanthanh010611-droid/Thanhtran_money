@@ -1,0 +1,48 @@
+name: Build Thanhtran_money IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: |
+          if [ -f Thanhtran_money_src.zip ]; then unzip -o Thanhtran_money_src.zip; fi
+          xcodegen generate
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project Thanhtran_money.xcodeproj \
+            -scheme Thanhtran_money \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package Thanhtran_money.ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/Thanhtran_money.app Payload/
+          zip -r -q Thanhtran_money.ipa Payload
+
+      - name: Upload Thanhtran_money.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Thanhtran_money-ipa
+          path: Thanhtran_money.ipa
+          retention-days: 30
